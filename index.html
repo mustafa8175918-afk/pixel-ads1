@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>Pixel Ads</title>
+
+<style>
+body {
+  background:#111;
+  color:#fff;
+  font-family: Arial, sans-serif;
+  text-align:center;
+}
+
+h1 {
+  margin-top:20px;
+}
+
+form {
+  background:#1e1e1e;
+  padding:15px;
+  width:300px;
+  margin:20px auto;
+  border-radius:8px;
+}
+
+input, select, button {
+  width:100%;
+  margin:6px 0;
+  padding:8px;
+  font-size:14px;
+}
+
+button {
+  background:#00b894;
+  border:none;
+  color:#fff;
+  cursor:pointer;
+}
+
+#grid {
+  display:grid;
+  grid-template-columns: repeat(auto-fill, 40px);
+  gap:2px;
+  justify-content:center;
+  margin:20px;
+}
+
+.pixel {
+  background:#333;
+  overflow:hidden;
+}
+
+.pixel img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+.normal {
+  width:40px;
+  height:40px;
+}
+
+.gold {
+  width:80px;
+  height:80px;
+  grid-column: span 2;
+  grid-row: span 2;
+  border:2px solid gold;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Pixel Ads</h1>
+
+<form id="pixelForm">
+  <select id="type">
+    <option value="normal">مربع عادي $1</option>
+    <option value="gold">مربع ذهبي (4 بكسل) $5</option>
+  </select>
+
+  <input type="url" id="link" placeholder="رابط موقعك" required>
+  <input type="file" id="image" accept="image/*" required>
+
+  <button type="submit">إضافة المربع</button>
+</form>
+
+<div id="grid"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-app.js";
+import { getFirestore, collection, addDoc, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-firestore.js";
+import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-storage.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB3yot-6F-NeaNHxo4r0BOW4BUNv5kGO2c",
+  authDomain: "pixelads-25526.firebaseapp.com",
+  projectId: "pixelads-25526",
+  storageBucket: "pixelads-25526.firebasestorage.app",
+  messagingSenderId: "238216246744",
+  appId: "1:238216246744:web:094b8ad7e82b6f1c18aead"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const storage = getStorage(app);
+
+const grid = document.getElementById("grid");
+const form = document.getElementById("pixelForm");
+
+async function loadPixels() {
+  grid.innerHTML = "";
+  const q = query(collection(db, "pixels"), orderBy("created", "asc"));
+  const snapshot = await getDocs(q);
+
+  snapshot.forEach(doc => {
+    const data = doc.data();
+    const div = document.createElement("div");
+    div.className = "pixel " + data.type;
+    div.innerHTML = `
+      <a href="${data.link}" target="_blank">
+        <img src="${data.image}">
+      </a>
+    `;
+    grid.appendChild(div);
+  });
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const type = document.getElementById("type").value;
+  const link = document.getElementById("link").value;
+  const file = document.getElementById("image").files[0];
+
+  const imageRef = ref(storage, "pixels/" + Date.now() + "_" + file.name);
+  await uploadBytes(imageRef, file);
+  const imageURL = await getDownloadURL(imageRef);
+
+  await addDoc(collection(db, "pixels"), {
+    type: type,
+    link: link,
+    image: imageURL,
+    created: Date.now()
+  });
+
+  form.reset();
+  loadPixels();
+});
+
+loadPixels();
+</script>
+
+</body>
+</html>
